@@ -19,6 +19,14 @@
       ".write": "auth != null && root.child('rooms/'+$code+'/host').val() === auth.uid",
       "$uid": { ".read": "auth != null && auth.uid === $uid" }
     }},
+    "hostlog": { "$code": {
+      ".read": "auth != null && root.child('rooms/'+$code+'/host').val() === auth.uid",
+      ".write": "auth != null && root.child('rooms/'+$code+'/host').val() === auth.uid"
+    }},
+    "seer": { "$code": {
+      ".write": "auth != null && root.child('rooms/'+$code+'/host').val() === auth.uid",
+      "$uid": { ".read": "auth != null && auth.uid === $uid" }
+    }},
     "chat": { "$code": {
       ".read": "auth != null && (root.child('wolf/'+$code+'/'+auth.uid).exists() || root.child('rooms/'+$code+'/host').val() === auth.uid)",
       ".write": "auth != null && root.child('rooms/'+$code+'/host').val() === auth.uid",

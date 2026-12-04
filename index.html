@@ -32,6 +32,8 @@ input{width:100%;box-sizing:border-box;padding:12px;font-size:17px;border:1px so
 .row:last-child{border:0}.rowb{padding-top:0}.hide{display:none}
 .cm{height:200px;overflow:auto;margin:8px 0;font-size:15px}.cm p{margin:4px 0}
 .bar{height:8px;background:var(--bd);border-radius:4px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;width:100%;background:var(--good);transition:width .25s linear}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}button.seat{padding:10px 4px;font-size:14px;font-weight:600}button.seat.sel{background:var(--ac);color:#fff;border-color:transparent}button.seat small{display:block;font-weight:400;font-size:12px}
+details summary{cursor:pointer}
 </style>
 </head>
 <body>
@@ -58,7 +60,7 @@ const INFO={
 "村民":["vil","沒有特殊能力，靠發言與投票找出狼人。"]};
 const GODS=["預言家","女巫","獵人","守衛","白痴","騎士","守墓人"],ALL=["狼人","狼王","白狼王","惡靈騎士",...GODS,"村民"];
 let db,uid,off0=0,unsub=[],gun=[];
-let S={code:null,room:null,roles:null,myRole:null,wolf:null,chat:[],isWolf:false,wl:0,custom:null,cn:0,adv:false,hide:false,show:false,stage:""};
+let S={code:null,room:null,roles:null,myRole:null,wolf:null,chat:[],isWolf:false,wl:0,custom:null,cn:0,adv:false,hide:false,show:false,stage:"",as:true,seer:null};
 const now=()=>Date.now()+off0,isHost=()=>S.room&&S.room.host===uid;
 const pl=()=>Object.entries(S.room.players||{}).sort((a,b)=>a[1].j-b[1].j);
 const rnd=k=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%k};
@@ -80,7 +82,7 @@ function chips(list){const m={};list.forEach(r=>m[r]=(m[r]||0)+1);
 function dbl(b,fn){const t=b.textContent;let on=false,tm;b.onclick=()=>{if(on){clearTimeout(tm);fn()}else{on=true;b.textContent="再點一次確認";b.classList.add("armed");tm=setTimeout(()=>{on=false;b.textContent=t;b.classList.remove("armed")},2500)}}}
 const on=q=>{unsub.push(q)},g=q=>{gun.push(q)};
 function unsubAll(){unsub.forEach(f=>f());unsub=[];stopGame()}
-function stopGame(){gun.forEach(f=>f());gun=[];Object.assign(S,{roles:null,myRole:null,wolf:null,chat:[],isWolf:false,wl:0,show:false,hide:false,chatActive:false})}
+function stopGame(){gun.forEach(f=>f());gun=[];Object.assign(S,{roles:null,myRole:null,wolf:null,chat:[],isWolf:false,wl:0,show:false,hide:false,chatActive:false,seer:null});A.st=null;A.sel=null;A.wsave=false;A.ida=null}
 function stage(){const r=S.room;if(!r||!r.started)return"lobby";return now()<r.revealAt?"count":"game"}
 
 async function boot(){
@@ -120,19 +122,21 @@ async function join(){const name=nick();if(!name)return;const c=$("cd").value.tr
 function enter(c){unsubAll();S.code=c;localStorage.setItem("ww2_room",c);
  on(onValue(ref(db,"rooms/"+c),s=>{const r=s.val();
   if(!r){localStorage.removeItem("ww2_room");return home("房間已關閉")}
-  if(r.closed){localStorage.removeItem("ww2_room");if(r.host===uid)update(ref(db),{["rooms/"+c]:null,["roles/"+c]:null,["wolf/"+c]:null,["chat/"+c]:null}).catch(()=>{});return home("有人退出房間，房間已關閉")}
+  if(r.closed){localStorage.removeItem("ww2_room");if(r.host===uid)update(ref(db),{["rooms/"+c]:null,["roles/"+c]:null,["hostlog/"+c]:null,["seer/"+c]:null,["wolf/"+c]:null,["chat/"+c]:null}).catch(()=>{});return home("有人退出房間，房間已關閉")}
   const was=S.room&&S.room.started;S.room=r;
   if(r.started&&!was)startListen();if(!r.started&&was)stopGame();
   render()}))}
 function startListen(){stopGame();const c=S.code;
- if(isHost()){g(onValue(ref(db,"roles/"+c),s=>{S.roles=s.val();render()}));listenWolf()}
+ if(isHost()){g(onValue(ref(db,"roles/"+c),s=>{S.roles=s.val();render()}));listenWolf();
+  g(onValue(ref(db,"hostlog/"+c),s=>{const v=s.val();if(v)A.st=fix(v);else if(asOn()&&!A.st){A.st=newSt();sv()}render()}))}
  else{g(onValue(ref(db,`roles/${c}/${uid}`),s=>{S.myRole=s.val();render()}));
+  g(onValue(ref(db,`seer/${c}/${uid}`),s=>{S.seer=s.val();render()}));
   g(onValue(ref(db,`wolf/${c}/${uid}`),s=>{S.isWolf=s.exists();if(S.isWolf)listenWolf();render()}))}}
 function listenWolf(){if(S.wl)return;S.wl=1;const c=S.code;
  g(onValue(ref(db,"wolf/"+c),s=>{S.wolf=s.val();render()}));
  g(onValue(ref(db,"chat/"+c),s=>{S.chat=s.val()?Object.values(s.val()):[];drawChat()}))}
 async function exit(){const c=S.code,h=isHost(),st=S.room&&S.room.started;unsubAll();localStorage.removeItem("ww2_room");
- try{if(h)await update(ref(db),{["rooms/"+c]:null,["roles/"+c]:null,["wolf/"+c]:null,["chat/"+c]:null});
+ try{if(h)await update(ref(db),{["rooms/"+c]:null,["roles/"+c]:null,["hostlog/"+c]:null,["seer/"+c]:null,["wolf/"+c]:null,["chat/"+c]:null});
   else if(st)await set(ref(db,`rooms/${c}/closed`),true);else await remove(ref(db,`rooms/${c}/players/${uid}`))}catch(e){}
  home()}
 
@@ -147,17 +151,18 @@ function hostLobby(){const p=pl(),n=p.length;
  app.innerHTML=`<h1>🎙️ 主持人</h1><div class="card big"><p class="sub">房間代碼</p><div class="num">${S.code}</div><p class="sub">請玩家輸入此代碼加入</p></div>
  <div class="card"><b>玩家 ${n} / 20</b><div class="chips">${p.map(([u,v],i)=>`<span class="chip">${i+1} ${esc(v.n)}</span>`).join("")}</div></div>
  ${n>=7?`<div class="card"><p class="sub">本局配置</p>${chips(b)}</div><button class="ghost" id="advb">${S.adv?"收起進階設定":"進階設定：自訂職業數量"}</button>${S.adv?advPanel(n):""}`:`<p class="sub">至少需要 7 位玩家</p>`}
+ <button class="ghost" id="as">主持人輔助系統：${S.as?"開啟":"關閉"}（點擊切換）</button>
  <button id="go" ${ok?"":"disabled"}>${ok?"開始發牌":n<7?"人數不足":"職業數量與人數不符"}</button><button class="ghost" id="lv">關閉房間</button>`;
- $("lv").onclick=exit;$("go").onclick=start;
+ $("lv").onclick=exit;$("go").onclick=start;$("as").onclick=()=>{S.as=!S.as;render()};
  const a=$("advb");if(a)a.onclick=()=>{S.adv=!S.adv;if(S.adv&&!S.custom){S.custom=defCounts(n);S.cn=n}render()};
  document.querySelectorAll("[data-r]").forEach(x=>x.onclick=()=>{const k=x.dataset.r;S.custom[k]=Math.max(0,Math.min(n,(S.custom[k]||0)+Number(x.dataset.d)));render()});
  const rs=$("rs");if(rs)rs.onclick=()=>{S.custom=defCounts(n);S.cn=n;render()}}
 async function start(){const c=S.code,p=pl(),ids=p.map(x=>x[0]),roles=deal(ids),rv=now()+3500,u={};
- u["rooms/"+c+"/revealAt"]=rv;u["rooms/"+c+"/chatStart"]=null;u["rooms/"+c+"/chatEnd"]=null;u["rooms/"+c+"/started"]=true;
+ u["rooms/"+c+"/revealAt"]=rv;u["rooms/"+c+"/chatStart"]=null;u["rooms/"+c+"/chatEnd"]=null;u["rooms/"+c+"/started"]=true;u["rooms/"+c+"/dead"]=null;u["rooms/"+c+"/assist"]=S.as;
  ids.forEach((id,i)=>{u[`roles/${c}/${id}`]=roles[i];if(INFO[roles[i]][0]=="wolf")u[`wolf/${c}/${id}`]=i+1});
  try{await update(ref(db),u)}catch(e){alert("開始失敗："+e.message)}}
 async function again(){const c=S.code;
- await update(ref(db),{["roles/"+c]:null,["wolf/"+c]:null,["chat/"+c]:null,[`rooms/${c}/started`]:null,[`rooms/${c}/revealAt`]:null,[`rooms/${c}/chatStart`]:null,[`rooms/${c}/chatEnd`]:null})}
+ await update(ref(db),{["roles/"+c]:null,["hostlog/"+c]:null,["seer/"+c]:null,["wolf/"+c]:null,["chat/"+c]:null,[`rooms/${c}/started`]:null,[`rooms/${c}/dead`]:null,[`rooms/${c}/revealAt`]:null,[`rooms/${c}/chatStart`]:null,[`rooms/${c}/chatEnd`]:null})}
 function cp(r){if(!r||!r.chatEnd)return"idle";const t=now();return t<r.chatStart?"count":t<r.chatEnd?"open":"ended"}
 const sec=ms=>Math.max(0,Math.ceil(ms/1000));
 function ctText(r){if(now()<r.revealAt)return"等待身分揭曉";const p=cp(r);return p=="count"?"倒數 "+sec(r.chatStart-now())+" 秒":p=="open"?"剩餘 "+sec(r.chatEnd-now())+" 秒":p=="ended"?"已結束":"尚未開啟"}
@@ -167,13 +172,99 @@ async function openWolfChat(){const r=S.room;if(!r||!isHost()||!r.started||now()
  try{await update(ref(db),{[`rooms/${c}/chatStart`]:t,[`rooms/${c}/chatEnd`]:t+30000,[`chat/${c}`]:null})}
  catch(e){alert("開啟狼人聊天室失敗："+e.message)}}
 function hostGame(){const p=pl(),R=S.roles||{},ph=cp(S.room),ready=now()>=S.room.revealAt;
- app.innerHTML=`<h1>🎙️ 主持人區</h1><div class="card"><b>房間 ${S.code}</b>　${p.length} 人${chips(p.map(([u])=>R[u]).filter(Boolean))}</div>
+ app.innerHTML=`<h1>🎙️ 主持人區</h1>${asOn()?assistPanel():""}<div class="card"><b>房間 ${S.code}</b>　${p.length} 人${chips(p.map(([u])=>R[u]).filter(Boolean))}</div>
  <button id="tg" class="${S.show?"ghost":""}">${S.show?"隱藏所有身分":"顯示所有身分"}</button>
  <div class="card ${S.show?"":"hide"}">${p.map(([u,v],i)=>`<div class="row"><span>${i+1} ${esc(v.n)}</span><b class="${INFO[R[u]||"村民"][0]}">${R[u]||"…"}</b></div>`).join("")}</div>
  <div class="card"><div class="rowb"><b>🐺 狼人頻道（只讀）</b><span id="ct" class="wolf">${ctText(S.room)}</span></div><p class="sub" style="text-align:left">每晚由主持人手動開啟：同步倒數 3 秒後，狼人可聊天 30 秒。</p><div class="cm" id="cm"></div></div>
  <button id="wc" ${!ready||ph=="count"||ph=="open"?"disabled":""}>${ph=="count"?"即將開始…":ph=="open"?"狼人聊天室開放中":ready?(ph=="ended"?"再次開啟狼人聊天室":"開啟狼人聊天室"):"等待身分揭曉"}</button>
  <button class="ghost" id="rp">再玩一局</button><button class="ghost" id="lv">關閉房間</button>`;
- dbl($("tg"),()=>{S.show=!S.show;render()});$("wc").onclick=openWolfChat;dbl($("rp"),again);dbl($("lv"),exit);drawChat()}
+ dbl($("tg"),()=>{S.show=!S.show;render()});$("wc").onclick=openWolfChat;dbl($("rp"),again);dbl($("lv"),exit);drawChat();bindAssist()}
+const A={st:null,sel:null,wsave:false,ida:null},ACT={};
+const newSt=()=>({night:1,phase:"night",step:0,acts:{},potions:{save:1,poison:1},lastGuard:"",log:[],shot:{},idiot:{},why:{},pz:{},seer:[],ann:"",sn:""});
+const fix=v=>({...newSt(),...v,acts:v.acts||{},potions:v.potions||{save:0,poison:0},log:v.log||[],shot:v.shot||{},idiot:v.idiot||{},why:v.why||{},pz:v.pz||{},seer:v.seer||[]});
+const asOn=()=>S.room&&S.room.assist!==false;
+const DM=()=>S.room.dead||{},seatOf=u=>pl().findIndex(x=>x[0]==u)+1,nameOf=u=>(S.room.players[u]||{}).n||"",role=u=>(S.roles||{})[u]||"村民";
+const tag=u=>u?`${seatOf(u)}號${nameOf(u)}（${role(u)}）`:"無";
+const alive=()=>pl().map(x=>x[0]).filter(u=>!DM()[u]);
+const roleUid=r=>Object.keys(S.roles||{}).find(u=>S.roles[u]==r);
+const rdead=r=>{const u=roleUid(r);return !u||!!DM()[u]};
+const steps=()=>{const l=[];if(roleUid("守衛"))l.push("守衛");l.push("狼人");if(roleUid("女巫"))l.push("女巫");if(roleUid("預言家"))l.push("預言家");l.push("結算");return l};
+const curStep=()=>{const s=steps();return s[Math.min(A.st.step,s.length-1)]};
+const LG=m=>A.st.log.push("第"+A.st.night+(A.st.phase=="night"?"夜 ":"天 ")+m);
+const sv=()=>set(ref(db,"hostlog/"+S.code),A.st).catch(e=>alert("儲存失敗："+e.message));
+const kill=us=>us.length?update(ref(db),Object.fromEntries(us.map(u=>[`rooms/${S.code}/dead/${u}`,true]))):Promise.resolve();
+const doKill=async(us,why)=>{us.forEach(u=>A.st.why[u]=why);await kill(us)};
+const grid=c=>`<div class="grid">${c.map(u=>`<button class="ghost seat ${A.sel===u?"sel":""}" data-pk="${u}">${seatOf(u)}號 ${esc(nameOf(u))}<small class="${INFO[role(u)][0]}">${role(u)}</small></button>`).join("")}</div>`;
+function winCheck(){const R=S.roles||{},d=DM();let w=0,g=0,v=0,W=0,G=0,V=0;
+ Object.keys(R).forEach(u=>{const c=INFO[R[u]][0],a=!d[u];if(c=="wolf"){W++;if(a)w++}else if(c=="god"){G++;if(a)g++}else{V++;if(a)v++}});
+ if(W&&!w)return"好人陣營獲勝（狼人全部出局）";
+ if(G&&!g)return"狼人陣營獲勝（屠邊：神職全部出局）";
+ if(V&&!v)return"狼人陣營獲勝（屠邊：村民全部出局）";return""}
+function calc(){const a=A.st.acts,d={},k=a.wolf,gd=a.guard&&a.guard===k;
+ if(k){if(gd&&a.save)d[k]="⚠️ 同守同救（視為死亡）";else if(!gd&&!a.save)d[k]="被狼人殺害"}
+ if(a.poison){const h=role(a.poison)=="獵人"||role(a.poison)=="狼王";d[a.poison]=(d[a.poison]?d[a.poison]+"＋":"")+"被毒殺"+(h?"（不可開槍）":"")}
+ return d}
+function nightUI(){const st=A.st,sp=steps(),cur=curStep(),al=alive(),a=st.acts;
+ const bk=st.step>0?'<button class="ghost" data-act="back" style="margin-top:8px">← 上一步</button>':"";
+ const act=(ok,none)=>`<div style="display:flex;gap:8px;margin-top:12px"><button data-act="ok" ${ok?"":"disabled"}>確認</button>${none?`<button class="ghost" data-act="none">${none}</button>`:""}</div>`+bk;
+ let h=`<div class="chips" style="margin:0 0 10px">${sp.map((x,i)=>`<span class="chip ${i==st.step?"wolf":""}" style="${i<st.step?"opacity:.45":""}">${x}</span>`).join("")}</div>`;
+ if(cur=="守衛"){h+="<p><b>🛡️ 守衛請睜眼，今晚守誰？</b></p>";
+  if(rdead("守衛"))return h+'<p class="sub">守衛已出局，照常喊話即可</p>'+act(1);
+  return h+(st.lastGuard?`<p class="sub">上一晚守了 ${seatOf(st.lastGuard)} 號，不可連守</p>`:"")+grid(al.filter(u=>u!==st.lastGuard))+act(!!A.sel,"空守")}
+ if(cur=="狼人")return h+"<p><b>🐺 狼人請睜眼，今晚刀誰？</b></p>"+grid(al)+act(!!A.sel,"空刀")+'<button class="ghost" data-act="chat" style="margin-top:8px">開啟狼人聊天室</button>';
+ if(cur=="女巫"){h+="<p><b>🧪 女巫請睜眼</b></p>";
+  if(rdead("女巫"))return h+'<p class="sub">女巫已出局，照常喊話即可</p>'+act(1);
+  const k=a.wolf;
+  return h+`<p>昨夜刀口：<b class="wolf">${k?esc(tag(k)):"空刀（平安）"}</b></p><button class="ghost ${A.wsave?"armed":""}" data-act="wsave" ${st.potions.save&&k&&!A.sel?"":"disabled"}>${A.wsave?"✓ 使用解藥救此人":"使用解藥（剩 "+st.potions.save+"）"}</button>${A.wsave&&a.guard&&a.guard===k?'<p class="sub wolf">⚠️ 同守同救：依規則該玩家視為死亡</p>':""}<p class="sub" style="text-align:left">毒藥（剩 ${st.potions.poison}）：${st.potions.poison&&!A.wsave?"點選要毒的人，不毒就直接確認":"本夜不可用"}</p>${st.potions.poison&&!A.wsave?grid(al):""}`+act(1)}
+ if(cur=="預言家"){h+="<p><b>🔮 預言家請睜眼，今晚驗誰？</b></p>";
+  if(rdead("預言家"))return h+'<p class="sub">預言家已出局，照常喊話即可</p>'+act(1);
+  return h+grid(al.filter(u=>u!==roleUid("預言家")))+'<p class="sub">結果會以大字顯示在預言家手機</p>'+act(!!A.sel)}
+ const d=calc(),us=Object.keys(d),ls=st.seer.find(x=>x.n===st.night);
+ return h+"<p><b>🌅 夜晚結算</b></p>"+(us.length?us.map(u=>`<div class="row"><span>${esc(tag(u))}</span><b class="wolf">${d[u]}</b></div>`).join(""):'<p class="sub">平安夜</p>')+(ls?`<p class="sub" style="text-align:left">🔮 預言家本夜查驗：${ls.seat} 號＝${ls.res}（已顯示於預言家手機）</p>`:"")+(st.sn?`<p class="sub" style="text-align:left">${st.sn}</p>`:"")+'<button data-act="resolve" style="margin-top:12px">確認結算，進入白天</button>'+bk}
+function dayUI(){const st=A.st,al=alive(),d=DM();
+ let h=`<p style="margin:0 0 8px">昨夜結果：<b>${esc(st.ann||"—")}</b></p>`;
+ const fl=Object.keys(st.idiot);if(fl.length)h+=`<p class="sub" style="text-align:left">白痴已翻牌（無投票權）：${fl.map(seatOf).join("、")} 號</p>`;
+ const sh=Object.keys(d).filter(u=>(role(u)=="獵人"||role(u)=="狼王")&&!st.pz[u]&&!st.shot[u]);
+ if(sh.length){const u=sh[0];return h+`<div class="card" style="border-color:var(--ac)"><b>🔫 ${esc(tag(u))} 可以開槍</b>${grid(al)}<div style="display:flex;gap:8px;margin-top:12px"><button data-act="shoot" data-u="${u}" ${A.sel?"":"disabled"}>開槍帶走</button><button class="ghost" data-act="noshoot" data-u="${u}">放棄</button></div></div>`}
+ if(A.ida)return h+`<div class="card" style="border-color:var(--ac)"><b>${esc(tag(A.ida))} 被放逐，是白痴</b><p class="sub">是否翻牌？</p><button data-act="flip">翻牌（存活，失去投票權）</button><button class="ghost" data-act="noflip" style="margin-top:8px">不翻牌（出局）</button></div>`;
+ return h+'<p class="sub" style="text-align:left">選擇玩家：</p>'+grid(al)+`<div style="display:flex;gap:8px;margin-top:12px"><button data-act="exile" ${A.sel?"":"disabled"}>投票放逐</button><button class="ghost" data-act="manual" ${A.sel?"":"disabled"}>手動出局</button></div><p class="sub" style="text-align:left">手動出局：自爆、騎士決鬥等。白狼王自爆後，請再手動標記他帶走的人。</p><button class="ghost" data-act="nextnight" style="margin-top:8px">進入第 ${st.night+1} 夜 →</button>`}
+function assistPanel(){const st=A.st;if(!st)return'<div class="card"><p class="sub">載入輔助系統…</p></div>';
+ const w=winCheck();
+ return(w?`<div class="card big" style="border-color:var(--ac)"><b>🏁 ${w}</b><p class="sub">可繼續紀錄，或按下方「再玩一局」</p></div>`:"")+
+ `<div class="card"><div class="rowb"><b>${st.phase=="night"?"🌙 第 "+st.night+" 夜":"☀️ 第 "+st.night+" 天"}</b><span class="sub">存活 ${alive().length}/${pl().length}　救${st.potions.save?"✓":"✗"} 毒${st.potions.poison?"✓":"✗"}</span></div>${st.phase=="night"?nightUI():dayUI()}</div>
+ <details class="card"><summary><b>📜 紀錄（${st.log.length}）</b></summary>${st.log.map(x=>`<p class="sub" style="text-align:left;margin:6px 0">${esc(x)}</p>`).join("")||'<p class="sub">尚無紀錄</p>'}</details>`}
+function bindAssist(){
+ document.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{A.sel=A.sel===b.dataset.pk?null:b.dataset.pk;if(A.sel)A.wsave=false;render()});
+ document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>ACT[b.dataset.act](b))}
+ACT.ok=()=>{const st=A.st,cur=curStep(),a=st.acts,sl=A.sel||"";
+ if(cur=="守衛"){a.guard=rdead("守衛")?"":sl;if(!rdead("守衛"))LG("守衛守 "+(sl?tag(sl):"空守"))}
+ else if(cur=="狼人"){a.wolf=sl;LG("狼人刀 "+(sl?tag(sl):"空刀"))}
+ else if(cur=="女巫"){if(rdead("女巫")){a.save=0;a.poison=""}else{a.save=A.wsave?1:0;a.poison=A.wsave?"":sl;LG("女巫："+(a.save?"救 "+tag(a.wolf):"不救")+"；"+(a.poison?"毒 "+tag(a.poison):"不毒"))}}
+ else if(cur=="預言家"&&!rdead("預言家")&&sl){const res=INFO[role(sl)][0]=="wolf"?"狼人":"好人";
+  st.seer=st.seer.filter(x=>x.n!==st.night);st.seer.push({n:st.night,seat:seatOf(sl),name:nameOf(sl),res});
+  st.sn=role(sl)=="惡靈騎士"?"⚠️ 查驗到惡靈騎士，請依你們的規則處理反傷":"";
+  set(ref(db,`seer/${S.code}/${roleUid("預言家")}`),{list:st.seer}).catch(e=>alert("傳送查驗結果失敗："+e.message));
+  LG("預言家查 "+tag(sl)+" ＝ "+res)}
+ st.step++;A.sel=null;A.wsave=false;sv();render()};
+ACT.none=()=>{A.sel=null;ACT.ok()};
+ACT.wsave=()=>{A.wsave=!A.wsave;A.sel=null;render()};
+ACT.chat=()=>openWolfChat();
+ACT.back=()=>{A.st.step=Math.max(0,A.st.step-1);A.sel=null;A.wsave=false;sv();render()};
+ACT.resolve=async()=>{const st=A.st,d=calc(),us=Object.keys(d);
+ if(st.acts.save)st.potions.save=0;if(st.acts.poison){st.potions.poison=0;st.pz[st.acts.poison]=1}
+ st.lastGuard=st.acts.guard||"";
+ st.ann=us.length?us.map(u=>seatOf(u)+"號").join("、")+" 出局":"平安夜";
+ LG("結算："+(us.length?us.map(u=>tag(u)+" "+d[u]).join("；"):"平安夜"));
+ st.phase="day";A.sel=null;A.wsave=false;await doKill(us,"");us.forEach(u=>st.why[u]=d[u]);sv()};
+ACT.shoot=async b=>{const u=b.dataset.u,t=A.sel;if(!t)return;A.st.shot[u]=1;LG(tag(u)+" 開槍帶走 "+tag(t));A.sel=null;await doKill([t],"被"+role(u)+"帶走");sv()};
+ACT.noshoot=b=>{A.st.shot[b.dataset.u]=1;LG(tag(b.dataset.u)+" 放棄開槍");sv();render()};
+ACT.exile=async()=>{const u=A.sel;if(!u)return;
+ if(role(u)=="白痴"&&!A.st.idiot[u]){A.ida=u;A.sel=null;return render()}
+ LG("放逐 "+tag(u));A.sel=null;await doKill([u],"被放逐");sv()};
+ACT.flip=()=>{const u=A.ida;A.st.idiot[u]=1;LG("白痴翻牌 "+tag(u));A.ida=null;sv();render()};
+ACT.noflip=async()=>{const u=A.ida;A.ida=null;LG("放逐 "+tag(u)+"（白痴未翻牌）");await doKill([u],"被放逐");sv()};
+ACT.manual=async()=>{const u=A.sel;if(!u)return;const r=prompt("出局原因","自爆／決鬥");if(r===null)return;LG("出局 "+tag(u)+"："+r);A.sel=null;await doKill([u],r||"手動");sv()};
+ACT.nextnight=()=>{if(!confirm("確定進入下一夜？"))return;const st=A.st;st.night++;st.phase="night";st.step=0;st.acts={};st.sn="";A.sel=null;A.wsave=false;sv();render()};
 function playerLobby(){const p=pl();
  app.innerHTML=`<h1>🚪 已加入房間</h1><div class="card big"><p class="sub">房間代碼</p><div class="num">${S.code}</div></div>
  <div class="card"><b>玩家 ${p.length}</b><div class="chips">${p.map(([u,v],i)=>`<span class="chip ${u==uid?"vil":""}">${i+1} ${esc(v.n)}</span>`).join("")}</div></div>
@@ -184,7 +275,8 @@ function playerGame(st){
  const[c,d]=INFO[r],camp={wolf:"狼人陣營",god:"好人・神職",vil:"好人・平民"}[c],me=S.room.players[uid]||{},
   mates=Object.entries(S.wolf||{}).map(([u,s])=>`${s} ${esc((S.room.players[u]||{}).n||"")}`).join("、"),
   ph=cp(S.room);
- app.innerHTML=`<h1>你的身分</h1>${S.hide?'<div class="card big"><div class="role">🙈</div><p class="sub">身分已隱藏</p></div>':`<div class="card big"><span class="camp bg-${c}">${camp}</span><div class="role ${c}">${r}</div><p class="desc">${d}</p></div>`}
+ const dead=!!(S.room.dead&&S.room.dead[uid]),sl=(S.seer&&S.seer.list)||[],lt=sl[sl.length-1];
+ app.innerHTML=`<h1>你的身分</h1>${dead?'<div class="card big" style="opacity:.75"><p class="sub">☠️ 你已出局，請依主持人指示保持沉默</p></div>':""}${r=="預言家"&&lt&&!S.hide?`<div class="card big"><p class="sub">🔮 第 ${lt.n} 夜查驗結果</p><div class="role ${lt.res=="狼人"?"wolf":"vil"}" style="font-size:44px">${lt.seat} 號 ${esc(lt.name||"")}<br>${lt.res}</div>${sl.length>1?`<p class="sub">歷史：${sl.slice(0,-1).map(x=>`第${x.n}夜 ${x.seat}號＝${x.res}`).join("、")}</p>`:""}</div>`:""}${S.hide?'<div class="card big"><div class="role">🙈</div><p class="sub">身分已隱藏</p></div>':`<div class="card big"><span class="camp bg-${c}">${camp}</span><div class="role ${c}">${r}</div><p class="desc">${d}</p></div>`}
  <button class="ghost" id="hd">${S.hide?"顯示身分":"隱藏身分"}</button>
  ${S.isWolf?(ph=="count"?'<div class="card big"><p class="sub">🐺 狼人聊天室即將開啟</p><div class="num wolf" id="cc">3</div><p class="sub">秒後開始，限時 30 秒</p></div>':ph=="open"?`<div class="card"><div class="rowb"><b>🐺 狼人頻道</b><span id="ct" class="wolf" style="font-size:20px;font-weight:800"></span></div><div class="bar"><i id="pb"></i></div><p class="sub" style="text-align:left">同伴：${mates}</p><div class="cm" id="cm"></div><div style="display:flex;gap:8px"><input id="ci" maxlength="100" placeholder="輸入戰術…"><button class="snd" id="cs">送出</button></div></div>`:""):""}
  <button class="ghost" id="lv2">退出房間</button>`;
