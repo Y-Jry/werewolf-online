@@ -3,7 +3,11 @@
     "rooms": { "$code": {
       ".read": "auth != null",
       ".write": "auth != null && (!data.exists() || data.child('host').val() === auth.uid)",
-      "players": { "$uid": { ".write": "auth != null && auth.uid === $uid" } }
+      "players": { "$uid": { ".write": "auth != null && auth.uid === $uid" } },
+      "closed": {
+        ".write": "auth != null && (root.child('rooms/'+$code+'/players/'+auth.uid).exists() || root.child('rooms/'+$code+'/host').val() === auth.uid)",
+        ".validate": "newData.val() === true"
+      }
     }},
     "roles": { "$code": {
       ".read": "auth != null && root.child('rooms/'+$code+'/host').val() === auth.uid",

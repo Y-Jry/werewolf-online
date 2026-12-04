@@ -113,12 +113,14 @@ async function create(){const name=nick();if(!name)return;
 async function join(){const name=nick();if(!name)return;const c=$("cd").value.trim();
  try{const s=await get(ref(db,"rooms/"+c)),r=s.val();
   if(!r)return alert("房間不存在");
+  if(r.closed)return alert("房間已關閉");
   const p=r.players||{};
   if(!p[uid]){if(r.started)return alert("遊戲已開始，無法加入");if(Object.keys(p).length>=20)return alert("房間已滿（上限 20 人）")}
   await set(ref(db,`rooms/${c}/players/${uid}`),{n:name,j:p[uid]?p[uid].j:now()});enter(c)}catch(e){alert("加入失敗："+e.message)}}
 function enter(c){unsubAll();S.code=c;localStorage.setItem("ww2_room",c);
  on(onValue(ref(db,"rooms/"+c),s=>{const r=s.val();
   if(!r){localStorage.removeItem("ww2_room");return home("房間已關閉")}
+  if(r.closed){localStorage.removeItem("ww2_room");if(r.host===uid)update(ref(db),{["rooms/"+c]:null,["roles/"+c]:null,["wolf/"+c]:null,["chat/"+c]:null}).catch(()=>{});return home("有人退出房間，房間已關閉")}
   const was=S.room&&S.room.started;S.room=r;
   if(r.started&&!was)startListen();if(!r.started&&was)stopGame();
   render()}))}
@@ -131,7 +133,7 @@ function listenWolf(){if(S.wl)return;S.wl=1;const c=S.code;
  g(onValue(ref(db,"chat/"+c),s=>{S.chat=s.val()?Object.values(s.val()):[];drawChat()}))}
 async function exit(){const c=S.code,h=isHost(),st=S.room&&S.room.started;unsubAll();localStorage.removeItem("ww2_room");
  try{if(h)await update(ref(db),{["rooms/"+c]:null,["roles/"+c]:null,["wolf/"+c]:null,["chat/"+c]:null});
-  else if(!st)await remove(ref(db,`rooms/${c}/players/${uid}`))}catch(e){}
+  else if(st)await set(ref(db,`rooms/${c}/closed`),true);else await remove(ref(db,`rooms/${c}/players/${uid}`))}catch(e){}
  home()}
 
 function render(){if(!S.room)return;const kv=$("ci")?$("ci").value:"",st=stage();S.stage=st;
@@ -184,8 +186,10 @@ function playerGame(st){
   ph=cp(S.room);
  app.innerHTML=`<h1>你的身分</h1>${S.hide?'<div class="card big"><div class="role">🙈</div><p class="sub">身分已隱藏</p></div>':`<div class="card big"><span class="camp bg-${c}">${camp}</span><div class="role ${c}">${r}</div><p class="desc">${d}</p></div>`}
  <button class="ghost" id="hd">${S.hide?"顯示身分":"隱藏身分"}</button>
- ${S.isWolf?(ph=="count"?'<div class="card big"><p class="sub">🐺 狼人聊天室即將開啟</p><div class="num wolf" id="cc">3</div><p class="sub">秒後開始，限時 30 秒</p></div>':ph=="open"?`<div class="card"><div class="rowb"><b>🐺 狼人頻道</b><span id="ct" class="wolf" style="font-size:20px;font-weight:800"></span></div><div class="bar"><i id="pb"></i></div><p class="sub" style="text-align:left">同伴：${mates}</p><div class="cm" id="cm"></div><div style="display:flex;gap:8px"><input id="ci" maxlength="100" placeholder="輸入戰術…"><button class="snd" id="cs">送出</button></div></div>`:""):""}`;
+ ${S.isWolf?(ph=="count"?'<div class="card big"><p class="sub">🐺 狼人聊天室即將開啟</p><div class="num wolf" id="cc">3</div><p class="sub">秒後開始，限時 30 秒</p></div>':ph=="open"?`<div class="card"><div class="rowb"><b>🐺 狼人頻道</b><span id="ct" class="wolf" style="font-size:20px;font-weight:800"></span></div><div class="bar"><i id="pb"></i></div><p class="sub" style="text-align:left">同伴：${mates}</p><div class="cm" id="cm"></div><div style="display:flex;gap:8px"><input id="ci" maxlength="100" placeholder="輸入戰術…"><button class="snd" id="cs">送出</button></div></div>`:""):""}
+ <button class="ghost" id="lv2">退出房間</button>`;
  dbl($("hd"),()=>{S.hide=!S.hide;render()});
+ $("lv2").onclick=()=>{if(confirm("退出後，所有人都會被移出房間，遊戲將結束。確定要退出嗎？"))exit()};
  if($("ci")){const send=()=>{const i=$("ci"),m=i.value.trim();if(!m||cp(S.room)!="open")return;i.value="";push(ref(db,"chat/"+S.code),{u:uid,s:(S.wolf||{})[uid]||0,n:me.n||"",m})};
   $("cs").onclick=send;$("ci").onkeydown=e=>{if(e.key=="Enter")send()}}
  drawChat()}
