@@ -57,8 +57,9 @@ const INFO={
 "騎士":["god","白天可翻牌決鬥一名玩家：對方是狼則其出局，否則騎士出局。"],
 "守墓人":["god","每晚得知前一天被投票出局者是好人或狼人。"],
 "惡靈騎士":["wolf","狼人陣營。夜間免疫傷害，且能反傷預言家與女巫；無法自爆。詳細判定依你們的板子。"],
+"小女孩":["god","夜晚狼人睜眼時可偷看。若被狼人發現，當晚必定死亡，狼人當晚刀口作廢，守衛與解藥都救不了。"],
 "村民":["vil","沒有特殊能力，靠發言與投票找出狼人。"]};
-const GODS=["預言家","女巫","獵人","守衛","白痴","騎士","守墓人"],ALL=["狼人","狼王","白狼王","惡靈騎士",...GODS,"村民"];
+const GODS=["預言家","女巫","獵人","守衛","白痴","騎士","守墓人","小女孩"],ALL=["狼人","狼王","白狼王","惡靈騎士",...GODS,"村民"];
 let db,uid,off0=0,unsub=[],gun=[];
 let S={code:null,room:null,roles:null,myRole:null,wolf:null,chat:[],isWolf:false,wl:0,custom:null,cn:0,adv:false,hide:false,show:false,stage:"",as:true,seer:null};
 const now=()=>Date.now()+off0,isHost=()=>S.room&&S.room.host===uid;
@@ -188,7 +189,7 @@ const tag=u=>u?`${seatOf(u)}號${nameOf(u)}（${role(u)}）`:"無";
 const alive=()=>pl().map(x=>x[0]).filter(u=>!DM()[u]);
 const roleUid=r=>Object.keys(S.roles||{}).find(u=>S.roles[u]==r);
 const rdead=r=>{const u=roleUid(r);return !u||!!DM()[u]};
-const steps=()=>{const l=[];if(roleUid("守衛"))l.push("守衛");l.push("狼人");if(roleUid("女巫"))l.push("女巫");if(roleUid("預言家"))l.push("預言家");l.push("結算");return l};
+const steps=()=>{const l=[];if(roleUid("守衛"))l.push("守衛");l.push("狼人");if(roleUid("小女孩"))l.push("小女孩");if(roleUid("女巫"))l.push("女巫");if(roleUid("預言家"))l.push("預言家");l.push("結算");return l};
 const curStep=()=>{const s=steps();return s[Math.min(A.st.step,s.length-1)]};
 const LG=m=>A.st.log.push("第"+A.st.night+(A.st.phase=="night"?"夜 ":"天 ")+m);
 const sv=()=>set(ref(db,"hostlog/"+S.code),A.st).catch(e=>alert("儲存失敗："+e.message));
@@ -200,7 +201,8 @@ function winCheck(){const R=S.roles||{},d=DM();let w=0,g=0,v=0,W=0,G=0,V=0;
  if(W&&!w)return"好人陣營獲勝（狼人全部出局）";
  if(G&&!g)return"狼人陣營獲勝（屠邊：神職全部出局）";
  if(V&&!v)return"狼人陣營獲勝（屠邊：村民全部出局）";return""}
-function calc(){const a=A.st.acts,d={},k=a.wolf,gd=a.guard&&a.guard===k;
+function calc(){const a=A.st.acts,d={},k=a.caught?"":a.wolf,gd=a.guard&&a.guard===k;
+ if(a.caught)d[roleUid("小女孩")]="偷看被狼人抓到（救援無效）";
  if(k){if(gd&&a.save)d[k]="⚠️ 同守同救（視為死亡）";else if(!gd&&!a.save)d[k]="被狼人殺害"}
  if(a.poison){const h=role(a.poison)=="獵人"||role(a.poison)=="狼王";d[a.poison]=(d[a.poison]?d[a.poison]+"＋":"")+"被毒殺"+(h?"（不可開槍）":"")}
  return d}
@@ -212,10 +214,13 @@ function nightUI(){const st=A.st,sp=steps(),cur=curStep(),al=alive(),a=st.acts;
   if(rdead("守衛"))return h+'<p class="sub">守衛已出局，照常喊話即可</p>'+act(1);
   return h+(st.lastGuard?`<p class="sub">上一晚守了 ${seatOf(st.lastGuard)} 號，不可連守</p>`:"")+grid(al.filter(u=>u!==st.lastGuard))+act(!!A.sel,"空守")}
  if(cur=="狼人")return h+"<p><b>🐺 狼人請睜眼，今晚刀誰？</b></p>"+grid(al)+act(!!A.sel,"空刀")+'<button class="ghost" data-act="chat" style="margin-top:8px">開啟狼人聊天室</button>';
+ if(cur=="小女孩"){h+="<p><b>👧 小女孩請睜眼，是否偷看？</b></p>";
+  if(rdead("小女孩"))return h+'<p class="sub">小女孩已出局，照常喊話即可</p>'+act(1);
+  return h+'<p class="sub" style="text-align:left">若被狼人發現：她當晚死亡，狼人今夜刀口作廢，守衛與解藥無效。</p><div style="display:flex;gap:8px;margin-top:12px"><button data-act="ok">安全（未被抓到）</button><button class="ghost" data-act="caught">被狼人抓到</button></div>'+bk}
  if(cur=="女巫"){h+="<p><b>🧪 女巫請睜眼</b></p>";
   if(rdead("女巫"))return h+'<p class="sub">女巫已出局，照常喊話即可</p>'+act(1);
-  const k=a.wolf;
-  return h+`<p>昨夜刀口：<b class="wolf">${k?esc(tag(k)):"空刀（平安）"}</b></p><button class="ghost ${A.wsave?"armed":""}" data-act="wsave" ${st.potions.save&&k&&!A.sel?"":"disabled"}>${A.wsave?"✓ 使用解藥救此人":"使用解藥（剩 "+st.potions.save+"）"}</button>${A.wsave&&a.guard&&a.guard===k?'<p class="sub wolf">⚠️ 同守同救：依規則該玩家視為死亡</p>':""}<p class="sub" style="text-align:left">毒藥（剩 ${st.potions.poison}）：${st.potions.poison&&!A.wsave?"點選要毒的人，不毒就直接確認":"本夜不可用"}</p>${st.potions.poison&&!A.wsave?grid(al):""}`+act(1)}
+  const k=a.caught?"":a.wolf;
+  return h+`<p>昨夜刀口：<b class="wolf">${k?esc(tag(k)):(a.caught?"小女孩偷看被抓（刀口作廢）":"空刀（平安）")}</b></p><button class="ghost ${A.wsave?"armed":""}" data-act="wsave" ${st.potions.save&&k&&!A.sel?"":"disabled"}>${A.wsave?"✓ 使用解藥救此人":"使用解藥（剩 "+st.potions.save+"）"}</button>${A.wsave&&a.guard&&a.guard===k?'<p class="sub wolf">⚠️ 同守同救：依規則該玩家視為死亡</p>':""}<p class="sub" style="text-align:left">毒藥（剩 ${st.potions.poison}）：${st.potions.poison&&!A.wsave?"點選要毒的人，不毒就直接確認":"本夜不可用"}</p>${st.potions.poison&&!A.wsave?grid(al):""}`+act(1)}
  if(cur=="預言家"){h+="<p><b>🔮 預言家請睜眼，今晚驗誰？</b></p>";
   if(rdead("預言家"))return h+'<p class="sub">預言家已出局，照常喊話即可</p>'+act(1);
   return h+grid(al.filter(u=>u!==roleUid("預言家")))+'<p class="sub">結果會以大字顯示在預言家手機</p>'+act(!!A.sel)}
@@ -240,12 +245,14 @@ ACT.ok=()=>{const st=A.st,cur=curStep(),a=st.acts,sl=A.sel||"";
  if(cur=="守衛"){a.guard=rdead("守衛")?"":sl;if(!rdead("守衛"))LG("守衛守 "+(sl?tag(sl):"空守"))}
  else if(cur=="狼人"){a.wolf=sl;LG("狼人刀 "+(sl?tag(sl):"空刀"))}
  else if(cur=="女巫"){if(rdead("女巫")){a.save=0;a.poison=""}else{a.save=A.wsave?1:0;a.poison=A.wsave?"":sl;LG("女巫："+(a.save?"救 "+tag(a.wolf):"不救")+"；"+(a.poison?"毒 "+tag(a.poison):"不毒"))}}
+ else if(cur=="小女孩"){a.caught=0;if(!rdead("小女孩"))LG("小女孩：安全，未被抓到")}
  else if(cur=="預言家"&&!rdead("預言家")&&sl){const res=INFO[role(sl)][0]=="wolf"?"狼人":"好人";
   st.seer=st.seer.filter(x=>x.n!==st.night);st.seer.push({n:st.night,seat:seatOf(sl),name:nameOf(sl),res});
   st.sn=role(sl)=="惡靈騎士"?"⚠️ 查驗到惡靈騎士，請依你們的規則處理反傷":"";
   set(ref(db,`seer/${S.code}/${roleUid("預言家")}`),{list:st.seer}).catch(e=>alert("傳送查驗結果失敗："+e.message));
   LG("預言家查 "+tag(sl)+" ＝ "+res)}
  st.step++;A.sel=null;A.wsave=false;sv();render()};
+ACT.caught=()=>{A.st.acts.caught=1;LG("小女孩偷看被狼人抓到（刀口作廢）");A.st.step++;A.sel=null;sv();render()};
 ACT.none=()=>{A.sel=null;ACT.ok()};
 ACT.wsave=()=>{A.wsave=!A.wsave;A.sel=null;render()};
 ACT.chat=()=>openWolfChat();
