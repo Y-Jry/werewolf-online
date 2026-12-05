@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>線上狼人殺</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("ww2_theme")||"classic"}catch(e){}</script>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 --bg:#f4f1ea;--card:#fff;--tx:#1d1b18;--sub:#6b665e;--ac:#b3261e;--bd:#ddd6c8;--good:#1f7a4d;--wolf:#b3261e;--god:#2b5fb8}
@@ -34,9 +36,43 @@ input{width:100%;box-sizing:border-box;padding:12px;font-size:17px;border:1px so
 .bar{height:8px;background:var(--bd);border-radius:4px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;width:100%;background:var(--good);transition:width .25s linear}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}button.seat{padding:10px 4px;font-size:14px;font-weight:600}button.seat.sel{background:var(--ac);color:#fff;border-color:transparent}button.seat small{display:block;font-weight:400;font-size:12px}
 details summary{cursor:pointer}
+
+/* ===== 貼紙風格（Slush）===== */
+.hero{position:relative;text-align:center}.deco,.mq,.sbr{display:none}
+.seg{display:flex;gap:8px}.seg button{padding:8px;font-size:14px}.seg button.on{background:var(--ac);color:#fff}
+.stk{position:absolute;z-index:2;width:46px;height:46px;border:1px solid #000;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;font-style:normal}
+html[data-theme="slush"]{--bg:#dceeff;--card:#fff;--tx:#000;--sub:#444;--ac:#000;--bd:#000;--good:#0b7a47;--wolf:#fb4903;--god:#5c4ade;color-scheme:light}
+html[data-theme="slush"] body{font-family:Inter,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;font-weight:500;letter-spacing:-.01em}
+html[data-theme="slush"] main{padding-top:44px}
+html[data-theme="slush"] .mq{display:block;position:fixed;top:0;left:0;right:0;z-index:50;background:#000;color:#fff;overflow:hidden;white-space:nowrap;padding-top:env(safe-area-inset-top,0px);font:700 12px/26px Inter,sans-serif;letter-spacing:.032em;text-transform:uppercase}
+.mqi{display:inline-block;animation:mq 40s linear infinite}@keyframes mq{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.mqi{animation:none}}
+html[data-theme="slush"] .hero{padding:34px 0 22px}html[data-theme="slush"] .deco{display:block;position:absolute;inset:0;z-index:0}html[data-theme="slush"] .deco svg{width:100%;height:100%}
+html[data-theme="slush"] .hero h1,html[data-theme="slush"] .hero .sub{position:relative;z-index:1}html[data-theme="slush"] .sbr{display:inline}
+html[data-theme="slush"] .hero h1{font-size:clamp(56px,18vw,84px)}
+html[data-theme="slush"] h1{font-family:"Bowlby One","Antonio",Impact,sans-serif;font-weight:900;font-size:clamp(34px,11vw,52px);line-height:.85;text-transform:uppercase;letter-spacing:0}
+html[data-theme="slush"] .card{border:1px solid #000;border-radius:24px;box-shadow:none}
+html[data-theme="slush"] .card.big{border-radius:40px}
+html[data-theme="slush"] main>.card:nth-of-type(4n+2){background:#e9ccff}
+html[data-theme="slush"] button{border:1px solid #000;border-radius:999px;background:#000;color:#fff;font-weight:700;letter-spacing:.03em}
+html[data-theme="slush"] button.ghost{background:#fff;color:#000}
+html[data-theme="slush"] .seg button.on,html[data-theme="slush"] button.armed{background:#ffd731;color:#000;border-color:#000}
+html[data-theme="slush"] .seg button.on{background:#000;color:#fff}
+html[data-theme="slush"] button.seat.sel{background:#ffd731;color:#000;border-color:#000}
+html[data-theme="slush"] input{border:1px solid #000;border-radius:999px;background:#fff;padding:12px 18px}
+html[data-theme="slush"] input:focus{outline:2px solid #5c4ade;outline-offset:2px}
+html[data-theme="slush"] .chip{border:1px solid #000;border-radius:999px;background:#fff}
+html[data-theme="slush"] .chip.wolf{background:#fb4903;color:#fff}html[data-theme="slush"] .chip.god{background:#5c4ade;color:#fff}html[data-theme="slush"] .chip.vil{background:#55db9c;color:#000}
+html[data-theme="slush"] .camp{border:1px solid #000}html[data-theme="slush"] .bg-vil{background:#55db9c;color:#000}
+html[data-theme="slush"] .big .num,html[data-theme="slush"] .role{font-family:"Bowlby One",Impact,sans-serif;font-weight:900;line-height:.95}
+html[data-theme="slush"] .row,html[data-theme="slush"] .rowb{border-bottom:1px solid #000}html[data-theme="slush"] .row:last-child{border:0}
+html[data-theme="slush"] .bar{background:#fff;border:1px solid #000;height:12px}
+html[data-theme="slush"] .cm{border:1px solid #000;border-radius:16px;padding:8px;background:#fff}
+html[data-theme="slush"] details.card summary{font-weight:700}
 </style>
 </head>
 <body>
+<div class="mq"><div class="mqi">🐺 WEREWOLF ✦ 狼人殺 ✦ 今晚誰是狼人？ ✦ 🐺 WEREWOLF ✦ 狼人殺 ✦ 今晚誰是狼人？ ✦ 🐺 WEREWOLF ✦ 狼人殺 ✦ 今晚誰是狼人？ ✦ 🐺 WEREWOLF ✦ 狼人殺 ✦ 今晚誰是狼人？ ✦ 🐺 WEREWOLF ✦ 狼人殺 ✦ 今晚誰是狼人？ ✦ 🐺 WEREWOLF ✦ 狼人殺 ✦ 今晚誰是狼人？ ✦ 🐺 WEREWOLF ✦ 狼人殺 ✦ 今晚誰是狼人？ ✦ 🐺 WEREWOLF ✦ 狼人殺 ✦ 今晚誰是狼人？ ✦ 🐺 WEREWOLF ✦ 狼人殺 ✦ 今晚誰是狼人？ ✦ 🐺 WEREWOLF ✦ 狼人殺 ✦ 今晚誰是狼人？ ✦ 🐺 WEREWOLF ✦ 狼人殺 ✦ 今晚誰是狼人？ ✦ 🐺 WEREWOLF ✦ 狼人殺 ✦ 今晚誰是狼人？ ✦ </div></div>
 <main id="app"></main>
 <script src="./config.js?v=3" onerror="window.FIREBASE_CONFIG_LOAD_ERROR=true"></script>
 <script type="module">
@@ -102,13 +138,16 @@ async function boot(){
   on(onValue(ref(db,".info/serverTimeOffset"),s=>off0=s.val()||0));
   const c=localStorage.getItem("ww2_room");c?enter(c):home()}
  catch(e){app.innerHTML=`<h1>連線失敗</h1><div class="card"><p class="sub">${esc(e.message)}</p></div>`}}
-function home(msg){unsubAll();S.code=null;S.room=null;S.custom=null;S.adv=false;S.stage="";
- app.innerHTML=`<h1>🐺 線上狼人殺</h1><p class="sub">${msg||"輸入暱稱，然後加入或創建房間"}</p>
+const setTheme=t=>{document.documentElement.dataset.theme=t;try{localStorage.setItem("ww2_theme",t)}catch(e){}};
+function home(msg){const th=document.documentElement.dataset.theme||"classic";unsubAll();S.code=null;S.room=null;S.custom=null;S.adv=false;S.stage="";
+ app.innerHTML=`<div class="hero"><div class="deco"><svg viewBox="0 0 360 200" preserveAspectRatio="none"><path id="rb" d="M-10 160 C 50 30 140 30 190 110 S 320 190 370 50" fill="none" stroke="#000" stroke-width="46" stroke-linecap="round"/><path d="M-10 160 C 50 30 140 30 190 110 S 320 190 370 50" fill="none" stroke="#4da2ff" stroke-width="40" stroke-linecap="round"/><path d="M-10 160 C 50 30 140 30 190 110 S 320 190 370 50" fill="none" stroke="#9ccbff" stroke-width="7" stroke-linecap="round" transform="translate(0,-10)"/></svg><i class="stk" style="top:6px;left:3%;background:#fb4903;transform:rotate(-12deg)">🐺</i><i class="stk" style="top:2px;right:5%;background:#ffd731;transform:rotate(10deg)">🌙</i><i class="stk" style="bottom:4px;left:6%;background:#5c4ade;transform:rotate(8deg)">🔮</i><i class="stk" style="bottom:10px;right:3%;background:#55db9c;transform:rotate(-9deg)">🛡️</i></div><h1>🐺 線上<span class="sbr"><br></span>狼人殺</h1><p class="sub">${msg||"輸入暱稱，然後加入或創建房間"}</p></div>
+ <div class="seg" id="seg"><button class="ghost ${th=="classic"?"on":""}" data-t="classic">經典風格</button><button class="ghost ${th=="slush"?"on":""}" data-t="slush">貼紙風格</button></div>
  <div class="card"><b>① 你的暱稱</b><input id="nm" placeholder="例如：小明" maxlength="8" style="margin-top:10px" value="${esc(localStorage.getItem("ww2_n")||"")}"></div>
  <div class="card"><b>② 加入房間</b><p class="sub" style="text-align:left;margin-top:4px">輸入主持人給你的 5 位數代碼</p><input id="cd" placeholder="房間代碼" inputmode="numeric" maxlength="5" style="margin-top:10px"><button id="jn" style="margin-top:12px">加入房間</button></div>
  <p class="sub">— 或者 —</p>
  <div class="card"><b>③ 創建房間</b><p class="sub" style="text-align:left;margin-top:4px">你當主持人，把代碼分享給朋友</p><button class="ghost" id="mk" style="margin-top:12px">創建房間（我是主持人）</button></div>`;
- $("mk").onclick=create;$("jn").onclick=join}
+ $("mk").onclick=create;$("jn").onclick=join;
+ document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{setTheme(b.dataset.t);document.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",x===b))})}
 function nick(){const v=$("nm").value.trim();if(!v){alert("請先輸入暱稱");return""}localStorage.setItem("ww2_n",v);return v}
 async function create(){const name=nick();if(!name)return;
  try{let c;for(let i=0;i<5;i++){c=String(10000+rnd(90000));if(!(await get(ref(db,"rooms/"+c))).exists())break}
