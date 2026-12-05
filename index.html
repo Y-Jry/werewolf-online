@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>線上狼人殺</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="狼人殺">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Inter:wght@500;700&display=swap" rel="stylesheet">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("ww2_theme")||"slush"}catch(e){}</script>
 <style>
@@ -139,6 +147,11 @@ async function boot(){
   on(onValue(ref(db,".info/serverTimeOffset"),s=>off0=s.val()||0));
   const c=localStorage.getItem("ww2_room");c?enter(c):home()}
  catch(e){app.innerHTML=`<h1>連線失敗</h1><div class="card"><p class="sub">${esc(e.message)}</p></div>`}}
+let dip=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();dip=e;const b=document.getElementById("ins");if(b)b.classList.remove("hide")});
+addEventListener("appinstalled",()=>{dip=null;const b=document.getElementById("ins");if(b)b.classList.add("hide")});
+const isIos=()=>(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1))&&!navigator.standalone&&!matchMedia("(display-mode: standalone)").matches;
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const setTheme=t=>{document.documentElement.dataset.theme=t;try{localStorage.setItem("ww2_theme",t)}catch(e){}};
 function home(msg){unsubAll();S.code=null;S.room=null;S.custom=null;S.adv=false;S.stage="";
  app.innerHTML=`<button class="ghost tg" id="tg" aria-label="切換風格" title="切換風格"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
@@ -146,8 +159,11 @@ function home(msg){unsubAll();S.code=null;S.room=null;S.custom=null;S.adv=false;
  <div class="card"><b>① 你的暱稱</b><input id="nm" placeholder="例如：小明" maxlength="8" style="margin-top:10px" value="${esc(localStorage.getItem("ww2_n")||"")}"></div>
  <div class="card"><b>② 加入房間</b><p class="sub" style="text-align:left;margin-top:4px">輸入主持人給你的 5 位數代碼</p><input id="cd" placeholder="房間代碼" inputmode="numeric" maxlength="5" style="margin-top:10px"><button id="jn" style="margin-top:12px">加入房間</button></div>
  <p class="sub">— 或者 —</p>
- <div class="card"><b>③ 創建房間</b><p class="sub" style="text-align:left;margin-top:4px">你當主持人，把代碼分享給朋友</p><button class="ghost" id="mk" style="margin-top:12px">創建房間（我是主持人）</button></div>`;
+ <div class="card"><b>③ 創建房間</b><p class="sub" style="text-align:left;margin-top:4px">你當主持人，把代碼分享給朋友</p><button class="ghost" id="mk" style="margin-top:12px">創建房間（我是主持人）</button></div>
+ <button class="ghost ${dip?"":"hide"}" id="ins">安裝成 App</button>
+ <p class="sub ${isIos()?"":"hide"}">iPhone／iPad：點 Safari 的分享鈕 →「加入主畫面」即可安裝</p>`;
  $("mk").onclick=create;$("jn").onclick=join;
+ $("ins").onclick=async()=>{if(!dip)return;dip.prompt();try{await dip.userChoice}catch(e){}dip=null;$("ins").classList.add("hide")};
  $("tg").onclick=()=>setTheme((document.documentElement.dataset.theme||"slush")=="slush"?"classic":"slush")}
 function nick(){const v=$("nm").value.trim();if(!v){alert("請先輸入暱稱");return""}localStorage.setItem("ww2_n",v);return v}
 async function create(){const name=nick();if(!name)return;

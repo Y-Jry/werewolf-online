@@ -26,3 +26,6 @@
 
 ## 風格切換
 預設為貼紙風格；首頁右上角小圓形按鈕可切換「經典風格」（依 DESIGN.md：粉彩紙感、黑色 1px 外框、膠囊按鈕、六色貼紙調色盤、無陰影無漸層、走馬燈橫幅）。選擇會記在瀏覽器。
+
+## 安裝成 App（PWA）
+Android／電腦 Chrome：首頁會出現「安裝成 App」按鈕；iPhone／iPad：Safari 分享鈕 →「加入主畫面」。已包含 manifest、圖示與 service worker（網路優先，離線時才用快取；遊戲本身需要網路連線 Firebase）。
